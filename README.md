@@ -39,4 +39,6 @@ curl -X POST http://localhost:5000/api/notes \
 
 # Listar notas
 curl http://localhost:5000/api/notes
+## Despliegue
+Imagen disponible en Docker Hub.
 ```
