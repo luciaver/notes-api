@@ -1,0 +1,49 @@
+name: CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  test:
+    name: Ejecutar tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Construir imagen de test
+        run: docker build --target test -t notas-api:test .
+
+      - name: Ejecutar tests
+        run: docker run --rm notas-api:test
+
+  build:
+    name: Build y push a Docker Hub
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Login en Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USUARIO }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Construir imagen de producción
+        run: |
+          docker build --target production \
+            -t ${{ secrets.DOCKERHUB_USUARIO }}/notas-api:latest \
+            -t ${{ secrets.DOCKERHUB_USUARIO }}/notas-api:${{ github.sha }} \
+            .
+
+      - name: Subir imagen a Docker Hub
+        run: |
+          docker push ${{ secrets.DOCKERHUB_USUARIO }}/notas-api:latest
+          docker push ${{ secrets.DOCKERHUB_USUARIO }}/notas-api:${{ github.sha }}
